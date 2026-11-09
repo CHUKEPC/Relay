@@ -156,6 +156,86 @@ describe('Postman v2.1 round trip', () => {
     expect(strip(back)).toEqual(strip(original))
   })
 
+  describe('URLs', () => {
+    const one = (over: Partial<RequestModel>): CollectionFolderNode => ({
+      id: 'c',
+      type: 'collection',
+      name: 'c',
+      children: [{ id: 'n', type: 'request', request: req({ name: 'r', pathVariables: [], query: [], ...over }) }]
+    })
+    const urlOf = (doc: any): any => doc.item[0].request.url
+    const backOf = (col: CollectionFolderNode): RequestModel =>
+      (importPostmanCollection(exportPostmanCollection(col)).children[0] as { request: RequestModel }).request
+    const on = (key: string, value: string) => ({ key, value, enabled: true })
+
+    it('exports the query in raw and the parts Postman reads', () => {
+      const u = urlOf(exportPostmanCollection(one({ url: 'https://api.example.com:8443/v1/items/', query: [on('a', '1'), { key: 'off', value: '0', enabled: false }, on('b', 'x y')] })))
+      expect(u.raw).toBe('https://api.example.com:8443/v1/items/?a=1&b=x y')
+      expect(u.protocol).toBe('https')
+      expect(u.host).toEqual(['api', 'example', 'com'])
+      expect(u.port).toBe('8443')
+      expect(u.path).toEqual(['v1', 'items', ''])
+      expect(u.query.map((q: any) => [q.key, q.disabled])).toEqual([['a', false], ['off', true], ['b', false]])
+    })
+
+    it('keeps variables whole in every part', () => {
+      const u = urlOf(exportPostmanCollection(one({ url: '{{base}}/users/:id/{{sub.path}}', pathVariables: [on('id', '5')] })))
+      expect(u.host).toEqual(['{{base}}'])
+      expect(u.protocol).toBeUndefined()
+      expect(u.path).toEqual(['users', ':id', '{{sub.path}}'])
+      expect(u.variable[0]).toMatchObject({ key: 'id', value: '5' })
+      const v = urlOf(exportPostmanCollection(one({ url: '{{scheme}}://api.{{domain}}.com:{{port}}/x' })))
+      expect(v).toMatchObject({ protocol: '{{scheme}}', host: ['api', '{{domain}}', 'com'], port: '{{port}}', path: ['x'] })
+    })
+
+    it('splits credentials, IPv6 hosts and bare hosts', () => {
+      expect(urlOf(exportPostmanCollection(one({ url: 'https://me:s3:cret@host.io/a' })))).toMatchObject({ auth: { user: 'me', password: 's3:cret' }, host: ['host', 'io'], path: ['a'] })
+      expect(urlOf(exportPostmanCollection(one({ url: 'http://[::1]:3000/a' })))).toMatchObject({ host: ['[::1]'], port: '3000' })
+      expect(urlOf(exportPostmanCollection(one({ url: 'localhost:3000' })))).toMatchObject({ host: ['localhost'], port: '3000' })
+    })
+
+    for (const [name, url, query] of [
+      ['port and path', 'https://api.example.com:8443/v1/items', [on('a', '1')]],
+      ['variable host', '{{base}}/users/:id', [on('q', '{{term}}')]],
+      ['fragment', 'https://a.io/x#part', [on('a', '1')]],
+      ['repeated key', 'https://a.io/x', [on('tag', '1'), on('tag', '2')]],
+      ['empty value', 'https://a.io/x', [on('flag', '')]],
+      ['encoded value', 'https://a.io/x', [on('q', 'a%20b%26c')]],
+      ['trailing slash', 'https://a.io/x/', [on('a', '1')]],
+      ['no query', 'https://a.io/deep/er/path', []]
+    ] as [string, string, ReturnType<typeof on>[]][]) {
+      it(`round-trips: ${name}`, () => {
+        const back = backOf(one({ url, query }))
+        expect(back.url).toBe(url)
+        expect(back.query.map((q) => [q.key, q.value, q.enabled])).toEqual(query.map((q) => [q.key, q.value, true]))
+      })
+    }
+
+    it('keeps disabled params disabled and out of raw', () => {
+      const back = backOf(one({ url: 'https://a.io/x', query: [on('a', '1'), { key: 'b', value: '2', enabled: false }] }))
+      expect(back.query.map((q) => [q.key, q.enabled])).toEqual([['a', true], ['b', false]])
+    })
+
+    it('imports the fragment Postman keeps apart from raw, and a URL with no raw at all', () => {
+      const col = (url: unknown): any => ({ info: { name: 'x' }, item: [{ name: 'r', request: { method: 'GET', url } }] })
+      const first = (url: unknown): RequestModel => (importPostmanCollection(col(url)).children[0] as { request: RequestModel }).request
+      expect(first({ raw: 'https://a.io/x?a=1', query: [{ key: 'a', value: '1' }], hash: 'part' }).url).toBe('https://a.io/x#part')
+      const parts = first({ protocol: 'https', auth: { user: 'u', password: 'p' }, host: ['a', 'io'], port: '81', path: ['x', ':id'], hash: 'h', query: [{ key: 'q', value: '1' }] })
+      expect(parts.url).toBe('https://u:p@a.io:81/x/:id#h')
+      expect(parts.query[0]).toMatchObject({ key: 'q', value: '1' })
+      expect(first({ raw: '', host: ['{{base}}'], path: 'x/y' }).url).toBe('{{base}}/x/y')
+    })
+
+    it('imports what only raw carries, including a second value of a key', () => {
+      const col = (url: unknown): any => ({ info: { name: 'x' }, item: [{ name: 'r', request: { method: 'GET', url } }] })
+      const first = (url: unknown): RequestModel => (importPostmanCollection(col(url)).children[0] as { request: RequestModel }).request
+      expect(first({ raw: 'https://a.io?a=1&a=2', query: [{ key: 'a', value: '1' }] }).query.map((q) => q.value)).toEqual(['1', '2'])
+      // A disabled entry does not stand in for a live param of the same name.
+      expect(first({ raw: 'https://a.io?a=2', query: [{ key: 'a', value: '1', disabled: true }] }).query.map((q) => [q.value, q.enabled])).toEqual([['1', false], ['2', true]])
+      expect(first('https://a.io/x?a=1&b=2#f')).toMatchObject({ url: 'https://a.io/x#f' })
+    })
+  })
+
   it('does not crash on a malformed collection document', () => {
     expect(() => importPostmanCollection({ info: { name: 'x' }, item: [null, 5, 'str'] })).not.toThrow()
     expect(() => importPostmanCollection({ info: { name: 'x' }, item: { not: 'an array' } })).not.toThrow()

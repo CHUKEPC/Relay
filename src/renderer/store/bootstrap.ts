@@ -14,6 +14,7 @@ import { useUserIcons } from './user-icons'
 import { useTrash } from './trash'
 import { useFeatures, wireFeatures } from './features'
 import { applyLanguage } from '../lib/i18n'
+import { pushAppIcon } from '../lib/app-icon'
 import { flushPersist, persist } from './persist'
 import { LEGACY_PRESET_IDS } from '../lib/provider-templates'
 import {
@@ -106,6 +107,10 @@ export async function bootstrap(opts: { detached?: boolean } = {}): Promise<void
 
   wireFeatures()
   watchSystemTheme()
+
+  // The windows already show the saved icon; this repairs what can drift while
+  // Relay is closed (a recreated shortcut, a settings file restored from a backup).
+  void pushAppIcon()
 }
 
 /**

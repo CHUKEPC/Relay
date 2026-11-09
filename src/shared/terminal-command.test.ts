@@ -15,6 +15,7 @@ const base = (over: Partial<TerminalRequest> = {}): TerminalRequest => ({
   timeoutSec: 30,
   compressed: false,
   notes: [],
+  credentialHeaders: [],
   ...over
 })
 
@@ -41,7 +42,7 @@ describe('curl', () => {
     const s = buildTerminalScript('curl', base({ insecure: true, credentials: { scheme: 'digest', username: 'u', password: 'p"w' } }), 'linux', '/tmp/relay-term-abc')
     const cfg = file(s, 'request.curlrc')
     expect(cfg).toContain('url = "https://api.example.com/items?x=1"')
-    expect(cfg).toContain('request = "POST"')
+    expect(cfg).not.toContain('request =')
     expect(cfg).toContain('header = "X-Evil: $(rm -rf ~); \\"quoted\\" \'single\' `tick`"')
     expect(cfg).toContain('data-binary = "@/tmp/relay-term-abc/body.txt"')
     expect(cfg).toContain('digest')
@@ -54,6 +55,50 @@ describe('curl', () => {
     expect(run).toContain(`curl -K '/tmp/relay-term-abc/request.curlrc'`)
     expect(run).not.toContain('rm -rf ~')
     expect(s.entry).toBe('run.sh')
+  })
+
+  it('never forces POST with -X, so a redirect can turn it into GET', () => {
+    const bodyless = base({ headers: [], body: { kind: 'none' } })
+    const cfg = file(buildTerminalScript('curl', bodyless, 'linux', '/t'), 'request.curlrc')
+    expect(cfg).not.toContain('request =')
+    expect(cfg).toContain('data-binary = ""')
+    expect(cfg).toContain('header = "Content-Type:"')
+    const typed = file(buildTerminalScript('curl', base({ body: { kind: 'none' } }), 'linux', '/t'), 'request.curlrc')
+    expect(typed).not.toContain('header = "Content-Type:"')
+    expect(buildTerminalScript('curl', base(), 'linux', '/t').preview).not.toContain('-X POST')
+  })
+
+  it('lets other methods follow the redirect rules where curl can', () => {
+    const put = buildTerminalScript('curl', base({ method: 'PUT' }), 'win32', 'C:\\t')
+    expect(file(put, 'request.curlrc')).toContain('request = "PUT"')
+    expect(file(put, 'request.curlrc')).not.toMatch(/^location$/m)
+    expect(file(put, 'run.ps1')).toContain("--follow")
+    expect(file(put, 'run.ps1')).toContain('$relayFollow')
+    const linux = buildTerminalScript('curl', base({ method: 'DELETE', body: { kind: 'none' } }), 'linux', '/t')
+    expect(file(linux, 'run.sh')).toContain('"$relay_follow"')
+    expect(file(buildTerminalScript('curl', base({ method: 'GET', body: { kind: 'none' } }), 'linux', '/t'), 'run.sh')).not.toContain('relay_follow')
+    // Without redirects there is nothing to choose.
+    expect(file(buildTerminalScript('curl', base({ method: 'PUT', followRedirects: false }), 'linux', '/t'), 'run.sh')).not.toContain('relay_follow')
+  })
+
+  it('carries cookies through a redirect chain on one header line', () => {
+    const cookie: [string, string] = ['Cookie', 'a=1; b=2']
+    const cfg = file(buildTerminalScript('curl', base({ headers: [cookie] }), 'linux', '/t'), 'request.curlrc')
+    expect(cfg).toContain('cookie = "a=1; b=2"')
+    expect(cfg).toContain('cookie = ""')
+    expect(cfg).not.toContain('header = "Cookie')
+    const off = file(buildTerminalScript('curl', base({ headers: [cookie], followRedirects: false }), 'linux', '/t'), 'request.curlrc')
+    expect(off).toContain('header = "Cookie: a=1; b=2"')
+    expect(off).not.toContain('cookie =')
+  })
+
+  it('warns about credential headers a redirect would carry away', () => {
+    const creds = { credentialHeaders: ['Authorization', 'X-Api-Key'] }
+    expect(file(buildTerminalScript('curl', base(creds), 'linux', '/t', 'en'), 'notes.txt')).toContain('X-Api-Key')
+    expect(file(buildTerminalScript('curl', base(creds), 'linux', '/t', 'en'), 'notes.txt')).not.toContain('Authorization')
+    expect(file(buildTerminalScript('wget', base(creds), 'linux', '/t', 'en'), 'notes.txt')).toContain('Authorization, X-Api-Key')
+    expect(file(buildTerminalScript('curl', base({ ...creds, followRedirects: false }), 'linux', '/t', 'en'), 'notes.txt')).toBe('')
+    expect(file(buildTerminalScript('curl', base({ credentialHeaders: ['Authorization'] }), 'linux', '/t', 'en'), 'notes.txt')).toBe('')
   })
 
   it('uses --head for HEAD instead of -X HEAD', () => {
@@ -126,6 +171,25 @@ describe('HTTPie / wget / PowerShell', () => {
     expect(run).toContain(`'X-A' = 'it''s'`)
     expect(run).not.toMatch(/'Content-Type' =/)
     expect(run).toContain(`[System.IO.File]::ReadAllBytes('C:\\t\\d\\body.txt')`)
+  })
+
+  it('PowerShell follows redirects itself, so Authorization survives them', () => {
+    const run = file(buildTerminalScript('powershell', base({ headers: [['Authorization', 'Bearer t'], ['X-Api-Key', 'k']], credentialHeaders: ['Authorization', 'X-Api-Key'], maxRedirects: 7 }), 'win32', 'C:\\t'), 'run.ps1')
+    expect(run).toContain('$params.MaximumRedirection = 0')
+    expect(run).toContain('$relayMaxRedirects = 7')
+    expect(run).toContain("$relayCredentials = @('Authorization', 'X-Api-Key')")
+    expect(run).toContain('-ErrorAction SilentlyContinue')
+    expect(run).toContain("$params.Method = 'GET'; $params.Remove('Body'); $params.Remove('ContentType')")
+    expect(run).toContain('GetLeftPart([UriPartial]::Authority)')
+    expect(file(buildTerminalScript('powershell', base({ followRedirects: false }), 'win32', 'C:\\t'), 'run.ps1')).toContain('$relayMaxRedirects = 0')
+  })
+
+  it('PowerShell puts cookies in the session, where they are actually sent', () => {
+    const run = file(buildTerminalScript('powershell', base({ headers: [['Cookie', "a=1; b=it's"]] }), 'win32', 'C:\\t'), 'run.ps1')
+    expect(run).toContain('$params.WebSession = New-Object Microsoft.PowerShell.Commands.WebRequestSession')
+    expect(run).toContain(`New-Object System.Net.Cookie('a', '1', '/')`)
+    expect(run).toContain(`New-Object System.Net.Cookie('b', 'it''s', '/')`)
+    expect(run).not.toMatch(/'Cookie' =/)
   })
 
   it('PowerShell 5.1 TLS: modern protocols, a compiled trust-all policy, one handshake retry', () => {

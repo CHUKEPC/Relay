@@ -14,6 +14,7 @@ import { resolveString } from '@shared/interpolate'
 import { Icon } from './Icon'
 import { Tooltip } from './primitives'
 import { useSecretNames } from '@renderer/lib/hooks'
+import { FIELD_AT_END, recallFieldScroll, rememberFieldScroll } from '@renderer/lib/view-memory'
 import { applyVarSuggestion, suggestVars, varQueryAt, type VarQuery, type VarSuggestion } from '@renderer/lib/var-suggest'
 import '@renderer/styles/feat-varsuggest.css'
 
@@ -78,6 +79,12 @@ export interface HighlightedInputProps {
    * its clipped ends, and the mouse wheel scrolls it sideways (the URL bar).
    */
   edgeNav?: boolean
+  /**
+   * Remember how far an over-long value was scrolled under these keys (the most
+   * specific first): it comes back on another tab, after leaving the field, and
+   * after a restart.
+   */
+  scrollKeys?: string[]
 }
 
 /** Single-line input that highlights {{variables}} via a mirror layer, flags
@@ -95,7 +102,8 @@ export function HighlightedInput({
   onPaste,
   ariaLabel,
   noSuggest = false,
-  edgeNav = false
+  edgeNav = false,
+  scrollKeys
 }: HighlightedInputProps) {
   const [scroll, setScroll] = useState(0)
   const inputRef = useRef<HTMLInputElement>(null)
@@ -113,10 +121,46 @@ export function HighlightedInput({
 
   useLayoutEffect(measureClip, [value, measureClip])
 
+  const memoryKey = scrollKeys?.join('\n') ?? ''
+  /** True for the frame after a blur, so the browser's own reset isn't taken for the user's scroll. */
+  const blurring = useRef(false)
+  /** Where the code last put the field: the scroll event of that move is not the user's either. */
+  const placedAt = useRef<number | null>(null)
+
+  const placeScroll = useCallback((el: HTMLInputElement, left: number): void => {
+    el.scrollLeft = left === FIELD_AT_END ? el.scrollWidth : left
+    placedAt.current = el.scrollLeft
+  }, [])
+
+  useLayoutEffect(() => {
+    const el = inputRef.current
+    if (!el || !memoryKey) return
+    const keys = memoryKey.split('\n')
+    const restore = (): void => {
+      placeScroll(el, recallFieldScroll(keys))
+      setScroll(el.scrollLeft)
+      measureClip()
+    }
+    restore()
+    // The width of the text is only final once the mono font has arrived.
+    if (document.fonts.status !== 'loaded') {
+      let live = true
+      void document.fonts.ready.then(() => live && restore())
+      return () => {
+        live = false
+      }
+    }
+    return undefined
+  }, [memoryKey, measureClip, placeScroll])
+
   useEffect(() => {
     const el = inputRef.current
     if (!el || !edgeNav) return
-    const ro = new ResizeObserver(measureClip)
+    const ro = new ResizeObserver(() => {
+      // Left at the very end means the end, whatever the width turns out to be.
+      if (memoryKey && recallFieldScroll(memoryKey.split('\n')) === FIELD_AT_END) placeScroll(el, FIELD_AT_END)
+      measureClip()
+    })
     ro.observe(el)
     // The wheel scrolls a long value sideways; passive:false so the page does not scroll too.
     const onWheel = (e: WheelEvent): void => {
@@ -129,7 +173,7 @@ export function HighlightedInput({
       ro.disconnect()
       el.removeEventListener('wheel', onWheel)
     }
-  }, [edgeNav, measureClip])
+  }, [edgeNav, measureClip, memoryKey, placeScroll])
 
   /** Put the caret at an end of the value; the field scrolls to show it. */
   const jump = (to: 'start' | 'end'): void => {
@@ -337,12 +381,32 @@ export function HighlightedInput({
           }
         }}
         onClick={(e) => refresh(e.currentTarget.value, e.currentTarget.selectionStart)}
-        onBlur={close}
+        onBlur={(e) => {
+          close()
+          if (!memoryKey) return
+          // Chromium brings a field back to its start when it loses focus, and has
+          // done so by now; the position is still the remembered one.
+          const el = e.currentTarget
+          const left = recallFieldScroll(memoryKey.split('\n'))
+          blurring.current = true
+          requestAnimationFrame(() => {
+            blurring.current = false
+            placeScroll(el, left)
+          })
+        }}
         onKeyDown={handleKeyDown}
         onPaste={onPaste}
         onScroll={(e) => {
-          setScroll((e.target as HTMLInputElement).scrollLeft)
+          if (blurring.current) return
+          const el = e.target as HTMLInputElement
+          setScroll(el.scrollLeft)
           measureClip()
+          if (el.scrollLeft === placedAt.current) return
+          placedAt.current = null
+          if (memoryKey) {
+            const max = el.scrollWidth - el.clientWidth
+            rememberFieldScroll(memoryKey.split('\n'), max > 1 && el.scrollLeft >= max - 1 ? FIELD_AT_END : el.scrollLeft)
+          }
         }}
       />
       {clipped.start && (

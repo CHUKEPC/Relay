@@ -225,22 +225,19 @@ function keepRefreshedToken(tabId: string, savedRequestId: string | null, fresh:
   }
 }
 
-export async function sendActiveRequest(tabId?: string): Promise<void> {
-  const tab = tabFor(tabId)
-  if (!tab) return
-
-  const collections = useCollections.getState()
-  const envStore = useEnvironments.getState()
-  const settings = settingsToRequestSettings()
-
+/**
+ * Run the pre-request scripts of a tab's request: collection/folder scripts
+ * top-down, then its own. Returns the request as the scripts left it and the
+ * pm.variables they set (Postman's local scope), which resolve the request.
+ */
+async function runPreRequestScripts(tab: TabModel, settings: RequestSpec['settings']): Promise<{ request: RequestModel; locals: Record<string, string> }> {
   let workingReq: RequestModel = structuredClone(tab.request)
-  // pm.variables set by the scripts of this send: carried from one script to the
-  // next and used to resolve the request (Postman's local scope).
+  // Carried from one script to the next.
   let locals: Record<string, string> = {}
 
-  // 1) pre-request scripts (P1): collection/folder scripts top-down, then own.
   for (const code of preScriptBodies(workingReq, tab.savedRequestId)) {
     try {
+      const envStore = useEnvironments.getState()
       const result = await window.api.runScript({
         phase: 'pre-request',
         code,
@@ -279,6 +276,22 @@ export async function sendActiveRequest(tabId?: string): Promise<void> {
       console.error('pre-request script failed', err)
     }
   }
+  return { request: workingReq, locals }
+}
+
+export async function sendActiveRequest(tabId?: string): Promise<void> {
+  const tab = tabFor(tabId)
+  if (!tab) return
+
+  const collections = useCollections.getState()
+  const settings = settingsToRequestSettings()
+
+  // 1) pre-request scripts (P1)
+  const pre = await runPreRequestScripts(tab, settings)
+  const workingReq: RequestModel = pre.request
+  // pm.variables set by the scripts of this send: used to resolve the request
+  // and seen by the tests.
+  let locals = pre.locals
 
   // 2) build the resolved spec (scopes recomputed post-script)
   const scope: VariableScope = {
@@ -433,30 +446,33 @@ export function currentSecretValues(tabId?: string): string[] {
 
 /**
  * «Send to terminal»: resolve the tab's request exactly as a send would
- * (variables, inherited auth, network settings, jar cookies) and let the main
- * process run it with `tool` in a terminal window. Scripts do not run there,
- * which the terminal says before the output.
+ * (pre-request scripts, variables, inherited auth, network settings, jar
+ * cookies) and let the main process run it with `tool` in a terminal window. A
+ * token a script fetched is in the command. Tests need the response, which
+ * stays in the terminal; it says so before the output.
  */
 export async function sendToTerminal(tool: TerminalTool, tabId?: string): Promise<void> {
   const tab = tabFor(tabId)
   if (!tab) return
-  const collections = useCollections.getState()
-  const envStore = useEnvironments.getState()
-  const scope: VariableScope = {
-    collection: collections.collectionScopeFor(tab.savedRequestId),
-    environment: envStore.envScope(),
-    global: envStore.globalScope()
-  }
-  const req = tab.request
-  if (!req.url.trim()) {
+  if (!tab.request.url.trim()) {
     useUi.getState().showToast(tr('Укажите адрес запроса'), 'error')
     return
   }
-  const built = buildRequestSpec(req, scope, settingsToRequestSettings(), collections.inheritedAuthFor(tab.savedRequestId))
+  const settings = settingsToRequestSettings()
+  if (preScriptBodies(tab.request, tab.savedRequestId).length) useUi.getState().showToast(tr('Выполняется pre-request скрипт…'))
+  const { request: req, locals } = await runPreRequestScripts(tab, settings)
+
+  // After the scripts: they may have just set what the request refers to.
+  const scope: VariableScope = {
+    local: locals,
+    collection: useCollections.getState().collectionScopeFor(tab.savedRequestId),
+    environment: useEnvironments.getState().envScope(),
+    global: useEnvironments.getState().globalScope()
+  }
+  const built = buildRequestSpec(req, scope, settings, useCollections.getState().inheritedAuthFor(tab.savedRequestId))
   const spec = built.spec
   const notes: string[] = []
   if (built.unresolved.length) notes.push(trf('Не найдены переменные: {names} — они уйдут как есть.', { names: built.unresolved.join(', ') }))
-  if (preScriptBodies(req, tab.savedRequestId).length) notes.push(tr('Pre-request скрипты не выполняются.'))
   if (testScriptBodies(req, tab.savedRequestId).length) notes.push(tr('Тесты (post-response) не выполняются.'))
 
   // The engine sends matching jar cookies; so does the terminal, unless the

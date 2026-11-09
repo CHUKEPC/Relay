@@ -12,10 +12,11 @@ taskbar button and the macOS Dock. There are four ways to get one:
 | **Icons from plugins** | the «App icon pack» plugin (18 icons) or a pack of your own (section 4) |
 | **My icons** → **Load an icon…** | a picture of your own, or a JSON file describing an icon (sections 2 and 3) |
 
-The choice is kept for the next start. On Windows, **Icon on the Windows
-shortcuts** also puts it on the shortcuts of the installed app — the desktop,
-the Start menu and the icon pinned to the taskbar (Explorer may take a moment to
-redraw them). Picking **Relay** puts the original icon back everywhere.
+The choice stays after a restart, on the windows and the taskbar. On Windows,
+**Icon on the Windows shortcuts** also puts it on the shortcuts of the installed
+app on the desktop and in the Start menu; the icon pinned to the taskbar always
+changes (Explorer may take a moment to redraw them). Picking **Relay** puts the
+original icon back everywhere.
 
 The file of the app itself (`Relay.exe`, the `.app` bundle) keeps its built-in
 icon: that one is part of the installer.

@@ -40,6 +40,19 @@ describe('toTerminalRequest', () => {
     expect(d.headers.find(([k]) => k === 'Authorization')).toBeUndefined()
   })
 
+  it('names the headers a redirect to another origin must not carry', () => {
+    const r = toTerminalRequest(
+      spec({
+        headers: [
+          { key: 'X-Api-Key', value: 'k', enabled: true },
+          { key: 'X-Trace', value: 't', enabled: true }
+        ],
+        auth: { type: 'bearer', token: 't' }
+      })
+    )
+    expect(r.credentialHeaders.sort()).toEqual(['Authorization', 'X-Api-Key'])
+  })
+
   it('sends no body for an empty raw editor', () => {
     const r = toTerminalRequest(spec({ headers: [{ key: 'Content-Type', value: 'application/json', enabled: true }], body: { type: 'raw', language: 'json', text: '' } }))
     expect(r.body).toEqual({ kind: 'none' })

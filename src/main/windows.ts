@@ -4,7 +4,7 @@ import { BrowserWindow, ipcMain, nativeTheme, type IpcMainEvent, type IpcMainInv
 import { APP_NAME } from '@shared/constants'
 import { IPC } from '@shared/ipc-contract'
 import { mt } from './i18n'
-import { savedAppIcon } from './app-icon'
+import { adoptSavedIconIdentity, savedAppIcon } from './app-icon'
 
 export interface AppWindowOptions {
   width: number
@@ -46,6 +46,7 @@ export function createAppWindow(opts: AppWindowOptions): BrowserWindow {
     }
   })
 
+  adoptSavedIconIdentity(win)
   win.once('ready-to-show', () => win.show())
 
   // The titlebar is ours, so it has to be told what the OS did to the window —

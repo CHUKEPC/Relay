@@ -33,6 +33,65 @@ export function forgetViews(tabId: string): void {
   for (const key of [...positions.keys()]) if (key.startsWith(prefix)) positions.delete(key)
 }
 
+/* ---------------------------------------------------------- long URL field */
+
+const FIELD_STORE = 'relay.fieldScroll'
+/** Plenty for a long history of requests; the oldest keys go first. */
+const MAX_FIELDS = 300
+/** The field was left at its very end: it stays there even if the window gets narrower. */
+export const FIELD_AT_END = -1
+
+let fields: Map<string, number> | null = null
+let saveTimer: ReturnType<typeof setTimeout> | null = null
+
+function fieldMap(): Map<string, number> {
+  if (fields) return fields
+  fields = new Map()
+  try {
+    const saved = JSON.parse(localStorage.getItem(FIELD_STORE) ?? '[]') as [string, number][]
+    if (Array.isArray(saved)) for (const [k, v] of saved) if (typeof k === 'string' && typeof v === 'number') fields.set(k, v)
+  } catch {
+    // Nothing usable stored: every field starts at its beginning.
+  }
+  window.addEventListener('beforeunload', flushFields)
+  return fields
+}
+
+function flushFields(): void {
+  if (saveTimer) clearTimeout(saveTimer)
+  saveTimer = null
+  try {
+    localStorage.setItem(FIELD_STORE, JSON.stringify([...(fields ?? [])]))
+  } catch {
+    // Storage full or blocked: the position just won't outlive this run.
+  }
+}
+
+/** Where a field was left: the first of `keys` that has a position (0 = its start). */
+export function recallFieldScroll(keys: string[]): number {
+  const map = fieldMap()
+  for (const key of keys) {
+    const left = map.get(key)
+    if (left !== undefined) return left
+  }
+  return 0
+}
+
+/**
+ * Remember where a field is, in pixels or FIELD_AT_END. Kept across restarts:
+ * unlike a view's scroll it is state of the request, and a closed request opens
+ * again in a new tab, which is why a field has several keys.
+ */
+export function rememberFieldScroll(keys: string[], left: number): void {
+  const map = fieldMap()
+  for (const key of keys) {
+    map.delete(key)
+    if (left !== 0) map.set(key, left)
+  }
+  while (map.size > MAX_FIELDS) map.delete(map.keys().next().value as string)
+  if (!saveTimer) saveTimer = setTimeout(flushFields, 400)
+}
+
 /**
  * Keep a scrolling element's position under `key`: restored when the element
  * mounts (or the key changes), saved as it scrolls. A null key does nothing.

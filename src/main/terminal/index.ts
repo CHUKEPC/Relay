@@ -26,7 +26,7 @@ import {
   type TerminalRequest,
   type TerminalTool
 } from '@shared/terminal-command'
-import { buildAuthHeaders, buildUrl, collectUserHeaders } from '../http/engine'
+import { buildAuthHeaders, buildUrl, collectUserHeaders, CREDENTIAL_HEADER_RE } from '../http/engine'
 import { buildTokenAuth, signRequest } from '../auth/sign'
 import { mainLanguage, mt } from '../i18n'
 
@@ -188,6 +188,7 @@ export function toTerminalRequest(spec: RequestSpec, extraNotes: string[] = []):
     method: (spec.method || 'GET').toUpperCase(),
     url,
     headers: Object.entries(headers),
+    credentialHeaders: Object.keys(headers).filter((k) => CREDENTIAL_HEADER_RE.test(k)),
     body,
     credentials,
     insecure: settings?.rejectUnauthorized === false,

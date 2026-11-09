@@ -76,6 +76,7 @@ export function UrlBar({ req, tabId }: { req: RequestModel; tabId: string }) {
   const sending = useResponse((s) => s.byTab[tabId]?.status === 'loading')
   const rtStatus = useRealtime((s) => s.byTab[tabId]?.status)
   const patch = (p: Partial<RequestModel>) => useTabs.getState().patchTab(tabId, p)
+  const savedRequestId = useTabs((s) => s.doc.tabs.find((t) => t.id === tabId)?.savedRequestId ?? null)
 
   const mode: RequestMode = req.mode ?? 'http'
   const caps = useFeatures((s) => s.caps)
@@ -286,6 +287,7 @@ export function UrlBar({ req, tabId }: { req: RequestModel; tabId: string }) {
             ariaLabel="Request URL"
             onPaste={onPaste}
             edgeNav
+            scrollKeys={savedRequestId ? [`tab:${tabId}`, `request:${savedRequestId}`] : [`tab:${tabId}`]}
           />
         )}
       </div>

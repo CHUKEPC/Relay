@@ -2,6 +2,7 @@
  * Postman Collection v2.1 import + export.
  */
 import { makeId } from '@shared/id'
+import { fragmentIndex, joinUrl, splitUrl } from '@shared/url'
 import type {
   Auth,
   CollectionFolderNode,
@@ -20,17 +21,6 @@ function headerToKV(h: any): KV {
   return { key: h.key ?? '', value: h.value ?? '', enabled: h.disabled !== true, description: h.description }
 }
 
-function parseQueryString(qs: string): KV[] {
-  if (!qs) return []
-  return qs
-    .split('&')
-    .filter(Boolean)
-    .map((pair) => {
-      const eq = pair.indexOf('=')
-      return { key: eq >= 0 ? pair.slice(0, eq) : pair, value: eq >= 0 ? pair.slice(eq + 1) : '', enabled: true }
-    })
-}
-
 /**
  * Normalize a Postman url (string or object) into a base URL (NO query string)
  * plus parsed query and path variables. The base must exclude the query because
@@ -39,12 +29,8 @@ function parseQueryString(qs: string): KV[] {
  */
 function urlToString(url: any): { raw: string; query: KV[]; pathVars: KV[] } {
   if (typeof url === 'string') {
-    const qi = url.indexOf('?')
-    return {
-      raw: qi >= 0 ? url.slice(0, qi) : url,
-      query: qi >= 0 ? parseQueryString(url.slice(qi + 1)) : [],
-      pathVars: []
-    }
+    const { base, query } = splitUrl(url)
+    return { raw: base, query, pathVars: [] }
   }
   if (!url) return { raw: '', query: [], pathVars: [] }
 
@@ -56,25 +42,30 @@ function urlToString(url: any): { raw: string; query: KV[]; pathVars: KV[] } {
   }))
 
   let base: string
-  if (typeof url.raw === 'string') {
-    const qi = url.raw.indexOf('?')
-    base = qi >= 0 ? url.raw.slice(0, qi) : url.raw
+  if (typeof url.raw === 'string' && url.raw) {
+    const parsed = splitUrl(url.raw)
+    base = parsed.base
     // Merge any raw query params not already represented in the structured array
     // (Postman lets raw carry params never synced into query[], incl. when query[]
-    // holds only disabled entries) so active params aren't silently dropped.
-    if (qi >= 0) {
-      const seen = new Set(query.map((q) => q.key))
-      for (const kv of parseQueryString(url.raw.slice(qi + 1))) {
-        if (!seen.has(kv.key)) query.push(kv)
-      }
+    // holds only disabled entries) so active params aren't silently dropped. One
+    // entry answers for one raw param, so a repeated key stays repeated: the
+    // same pair (even disabled), else a live entry of that name edited apart.
+    const represented = [...query]
+    for (const kv of parsed.query) {
+      let i = represented.findIndex((q) => q.key === kv.key && q.value === kv.value)
+      if (i < 0) i = represented.findIndex((q) => q.key === kv.key && q.enabled)
+      if (i >= 0) represented.splice(i, 1)
+      else query.push(kv)
     }
   } else {
     const protocol = url.protocol ? `${url.protocol}://` : ''
+    const auth = url.auth?.user ? `${url.auth.user}${url.auth.password ? `:${url.auth.password}` : ''}@` : ''
     const host = Array.isArray(url.host) ? url.host.join('.') : url.host ?? ''
     const port = url.port ? `:${url.port}` : ''
-    const path = Array.isArray(url.path) ? '/' + url.path.join('/') : url.path ?? ''
-    base = `${protocol}${host}${port}${path}`
+    const path = Array.isArray(url.path) ? '/' + url.path.join('/') : url.path ? `${String(url.path).startsWith('/') ? '' : '/'}${url.path}` : ''
+    base = `${protocol}${auth}${host}${port}${path}`
   }
+  if (url.hash && fragmentIndex(base) < 0) base += `#${url.hash}`
 
   const pathVars: KV[] = (url.variable ?? []).map((v: any) => ({
     key: v.key ?? '',
@@ -554,6 +545,62 @@ function exportEvents(pre?: string, test?: string): any[] | undefined {
   return events.length ? events : undefined
 }
 
+/**
+ * A URL cut up the way Postman stores it, for a base without a query: `host` by
+ * dots, `path` by slashes (a trailing slash is a last empty segment). A
+ * `{{variable}}` stays whole wherever it stands, even as the whole host.
+ */
+export function urlParts(base: string): Record<string, unknown> {
+  const vars: string[] = []
+  const hide = (s: string): string =>
+    s.replace(/\{\{[^}]*\}\}/g, (m) => {
+      vars.push(m)
+      return `\u0001${vars.length - 1}\u0002`
+    })
+  // eslint-disable-next-line no-control-regex
+  const show = (s: string): string => s.replace(/\u0001(\d+)\u0002/g, (_m, i: string) => vars[Number(i)])
+
+  let rest = hide(base)
+  const parts: Record<string, unknown> = {}
+  const hash = rest.indexOf('#')
+  if (hash >= 0) {
+    parts.hash = show(rest.slice(hash + 1))
+    rest = rest.slice(0, hash)
+  }
+  const scheme = /^([^/:?#]+):\/\//.exec(rest)
+  if (scheme) {
+    parts.protocol = show(scheme[1])
+    rest = rest.slice(scheme[0].length)
+  }
+  const slash = rest.indexOf('/')
+  let authority = slash >= 0 ? rest.slice(0, slash) : rest
+  const at = authority.lastIndexOf('@')
+  if (at >= 0) {
+    const [user, ...password] = authority.slice(0, at).split(':')
+    parts.auth = { user: show(user), password: show(password.join(':')) }
+    authority = authority.slice(at + 1)
+  }
+  const hostPort = /^(\[[^\]]*\]|[^:]*)(?::(.*))?$/.exec(authority)
+  const host = hostPort?.[1] ?? authority
+  if (host) parts.host = (host.startsWith('[') ? [host] : host.split('.')).map(show)
+  if (hostPort?.[2]) parts.port = show(hostPort[2])
+  if (slash >= 0) parts.path = rest.slice(slash + 1).split('/').map(show)
+  return parts
+}
+
+/** The whole URL: `raw` as the address bar shows it, and the parts tools read instead of it. */
+function exportUrl(r: RequestModel): any {
+  // `url` holds no query as a rule; an older document's may still carry one.
+  const { base, query: inline } = splitUrl(r.url)
+  const query = [...inline, ...r.query].filter((q) => q.key || q.value)
+  return {
+    raw: joinUrl(base, query),
+    ...urlParts(base),
+    query: query.map((q) => ({ key: q.key, value: q.value, disabled: !q.enabled, description: q.description })),
+    variable: r.pathVariables.map((p) => ({ key: p.key, value: p.value, disabled: !p.enabled, description: p.description }))
+  }
+}
+
 function exportRequest(r: RequestModel): any {
   return {
     name: r.name,
@@ -561,11 +608,7 @@ function exportRequest(r: RequestModel): any {
     request: {
       method: r.method,
       header: r.headers.map((h) => ({ key: h.key, value: h.value, disabled: !h.enabled, description: h.description })),
-      url: {
-        raw: r.url,
-        query: r.query.map((q) => ({ key: q.key, value: q.value, disabled: !q.enabled, description: q.description })),
-        variable: r.pathVariables.map((p) => ({ key: p.key, value: p.value, disabled: !p.enabled, description: p.description }))
-      },
+      url: exportUrl(r),
       auth: exportAuth(r.auth),
       body: exportBody(r.body),
       description: r.description

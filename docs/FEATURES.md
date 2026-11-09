@@ -309,7 +309,7 @@ Legend: `[x]` done · `[~]` partial · `[ ]` not yet. Updated to reflect the imp
       gnome-terminal/konsole/xterm/…). The main process builds the script from the RequestSpec (the
       renderer can't hand it a shell command), quotes for the target syntax (a curl config file, POSIX
       shell, PowerShell), writes it into a private temp folder the script deletes after the run, and
-      prints what the terminal run does differently (scripts not executed, unresolved variables).
+      prints what the terminal run does differently (tests not executed, unresolved variables).
       Code generation gains raw **HTTP** and **wget** targets and «Выполнить в терминале».
 - [x] **Variable import** (1.2) into globals, an environment (existing or new) or a collection:
       Postman environment / globals / collection exports, JSON (flat, nested Insomnia-style, or a list of
@@ -685,6 +685,47 @@ Legend: `[x]` done · `[~]` partial · `[ ]` not yet. Updated to reflect the imp
       types, Basic, Bearer, inherited, API key in a header and the query, Digest, OAuth 2.0 client
       credentials, AWS SigV4, Hawk, JWT, OAuth 1.0, pre-request and test scripts, pm.sendRequest,
       collection and environment variables, cookies, redirects), WebSocket and SSE.
+
+## 1.5.1 — The icon after a restart, the URL position, Postman URLs, terminal runs
+
+- [x] **The app icon stays on the taskbar (Windows).** A window with no identity of its own is resolved
+      by the taskbar through the executable to a shortcut of it, and that shortcut's icon is drawn, so a
+      desktop shortcut kept the original icon on the taskbar. A window showing a custom icon now has an
+      App User Model ID of its own (`win.setAppDetails`), set before it is shown, and the icon changes
+      on it at once. When Relay is pinned the window keeps its identity, so that it stays one button
+      with its pin, and the pin's shortcut takes the picture whatever the shortcuts switch says. The
+      icon is re-applied at every start, which repairs a recreated shortcut; an unchanged icon rewrites
+      nothing. Only shortcuts Relay itself pointed at its `.ico` are ever put back.
+- [x] **A long URL stays where it was scrolled.** Chromium brings a text field back to its start when it
+      loses focus, and a tab switch showed the next URL at the previous one's offset. The position is
+      now kept per tab and per saved request: after leaving the field, on another tab, on a request
+      closed and opened again and after a restart (`scrollKeys` of `HighlightedInput`, in
+      `localStorage`, last 300). Left at the very end, a field stays at the end at any window width.
+- [x] **Postman URLs are exported whole.** `url.raw` held no query string, and `protocol`, `host`,
+      `port` and `path` were missing, while Postman reads those parts first: the address came out
+      short. Export now writes all of them, `hash` and `auth` as well, with `{{variables}}` kept whole.
+      Import keeps a fragment and a repeated key, reads `hash` and `auth`, and an empty `raw` falls back
+      to the parts.
+- [x] **The URL field keeps a `#fragment`.** It used to be dropped once a query was typed in front of
+      it; the query is now shown before the fragment (`@shared/url`).
+- [x] **Send to terminal with a complex request.** Pre-request scripts run first, as in a normal send,
+      so a token a script fetched and `pm.variables` are in the command; only tests are left out.
+      Checked by really running `curl.exe` and Windows PowerShell 5.1 against a local service.
+      - PowerShell follows redirects itself, by the engine's rules: .NET dropped `Authorization` on
+        every automatic redirect and kept other credential headers on a foreign host. A `Cookie` header
+        was never sent at all (the cmdlet's cookie container replaces it); cookies now go through a web
+        session, which also carries the ones a hop sets. 301/302/303 become GET without the body, 307
+        and 308 keep both, and a chain leaving the origin loses credentials. Redirects switched off no
+        longer print an error.
+      - curl: POST is no longer forced with `-X`, which kept it a POST after a 301/302/303. Other
+        methods use `--follow` where this curl has it (8.16+). The cookie engine is on, so a cookie set
+        by one hop reaches the next, on one `Cookie` line.
+      - curl, HTTPie and wget keep custom credential headers on a redirect to another origin; the
+        terminal says which ones before the output. On that GET curl also repeats `Content-Type`.
+- [x] **Verified** on the packaged build: the icon on the taskbar through two restarts with a desktop
+      shortcut on the same executable; 12 checks of shortcuts and pins in a sandboxed `APPDATA`; 23 of
+      the URL position; 30 redirect scenarios run for real through curl and PowerShell; 19 of terminal
+      and normal sends from the app with a script-fetched token and a redirect chain.
 
 ## Out of scope (needs a hosted backend)
 
