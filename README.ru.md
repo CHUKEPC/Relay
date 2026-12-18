@@ -1,20 +1,38 @@
-# Relay — десктопный клиент для тестирования API
+<p align="center">
+  <img src="docs/readme/assets/hero-ru.svg" width="100%" alt="Relay — API-клиент для Windows, macOS и Linux">
+</p>
 
-*[English version](README.md)*
+<p align="center">
+  <a href="README.md"><img src="docs/readme/assets/btn-en-ru.svg" alt="English version"></a>
+</p>
 
-Кроссплатформенный десктопный клиент для тестирования API под **Windows, macOS и Linux** на
-**Electron + React + TypeScript**. Данные хранятся локально в JSON в пользовательском каталоге;
-секреты шифруются хранилищем ключей ОС.
+<p align="center">
+  <a href="https://github.com/CHUKEPC"><img src="docs/readme/assets/player-chukepc-ru.svg" width="49%" alt="Игрок 1: CHUKEPC (Артём), Python-бэкенд разработчик"></a>
+  <a href="https://github.com/Laki-man3"><img src="docs/readme/assets/player-lakiman3-ru.svg" width="49%" alt="Игрок 2: Laki-man3 (Семён), QA-инженер, бэкенд и API"></a>
+</p>
 
-## Скачать
+<p align="center">
+  <img src="docs/readme/assets/download-ru.svg" width="100%" alt="Скачать. Готовые установщики для Windows, macOS и Linux. Собирать ничего не нужно.">
+</p>
 
-- **Готовые установщики** последней версии лежат на [Google Диске][gdrive] и в
-  [GitHub Releases](https://github.com/CHUKEPC/Relay/releases) — собирать ничего не нужно.
-- **Собрать самому, по шагам**, даже если вы никогда этого не делали: [инструкция «С чего начать»](getting-started/README.ru.md)
-  ([in English](getting-started/README.md)) с готовыми скриптами для Windows, macOS и Linux и демо-сервисом,
-  на котором можно сразу проверить программу.
+<p align="center">
+  <a href="https://github.com/CHUKEPC/Relay/releases"><img src="docs/readme/assets/btn-releases-ru.svg" alt="GitHub Releases"></a>
+  &nbsp;
+  <a href="https://drive.google.com/drive/folders/1p9DhgqohWKuRfj-_BfzINBKZbihDD0Zu?usp=sharing"><img src="docs/readme/assets/btn-drive-ru.svg" alt="Google Диск"></a>
+  &nbsp;
+  <a href="getting-started/README.ru.md"><img src="docs/readme/assets/btn-guide-ru.svg" alt="Пошаговая инструкция по сборке"></a>
+</p>
 
-## Основные возможности
+<p align="center">
+  <img src="docs/readme/assets/features-ru.svg" width="100%" alt="Возможности: HTTP-движок без CORS; WebSocket, SSE, Socket.IO, MQTT, gRPC и GraphQL; коллекции и переменные; скрипты и тесты; раннер коллекций; импорт, экспорт и генерация кода; AI-ассистент; плагины и темы; гибкое рабочее место; локальное и приватное хранение.">
+</p>
+
+<p align="center">
+  <img src="docs/readme/assets/supports-ru.svg" width="100%" alt="Поддержка. Протоколы: HTTP, WebSocket, SSE, Socket.IO, MQTT, gRPC, GraphQL. Авторизация: Bearer, Basic, API key, OAuth 1.0, OAuth 2.0 с PKCE, Digest, AWS SigV4, Hawk, NTLM, JWT, ASAP, EdgeGrid. Импорт: Postman v2.1, OpenAPI 3, HAR, cURL, .env, CSV. Стек: Electron, React, TypeScript, Monaco, Zustand, Tailwind, Vitest.">
+</p>
+
+<details>
+<summary><b>Полный список возможностей</b></summary>
 
 - **HTTP-движок без CORS** в главном процессе Electron: все методы, все типы тела
   (raw/urlencoded/form-data/binary/GraphQL), авторизация (Bearer/Basic/API-key/OAuth 1.0/OAuth 2.0 со
@@ -63,21 +81,25 @@
 - **Локальное хранение**: все данные сохраняются в JSON в `userData`; API-ключи шифруются через Electron
   `safeStorage`.
 
-## Документация
+</details>
 
-| | English | Русский |
-|---|---|---|
-| С чего начать: скачать, собрать, проверить | [getting-started/README.md](getting-started/README.md) | [getting-started/README.ru.md](getting-started/README.ru.md) |
-| Возможности и их статус | [docs/FEATURES.md](docs/FEATURES.md) | [docs/FEATURES.ru.md](docs/FEATURES.ru.md) |
-| Архитектура | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | [docs/ARCHITECTURE.ru.md](docs/ARCHITECTURE.ru.md) |
-| Система плагинов | [docs/PLUGINS.md](docs/PLUGINS.md) | [docs/PLUGINS.ru.md](docs/PLUGINS.ru.md) |
-| Как написать плагин | [docs/plugin-guide/README.md](docs/plugin-guide/README.md) | [docs/plugin-guide/README.ru.md](docs/plugin-guide/README.ru.md) |
-| Как сделать тему | [docs/THEMES.md](docs/THEMES.md) | [docs/THEMES.ru.md](docs/THEMES.ru.md) |
-| Иконки приложения | [docs/ICONS.md](docs/ICONS.md) | [docs/ICONS.ru.md](docs/ICONS.ru.md) |
-| AI-ассистент | [docs/AI_ASSISTANT.md](docs/AI_ASSISTANT.md) | [docs/AI_ASSISTANT.ru.md](docs/AI_ASSISTANT.ru.md) |
-| Встроенные комплекты возможностей | [plugins/README.md](plugins/README.md) | [plugins/README.ru.md](plugins/README.ru.md) |
+<p align="center">
+  <img src="docs/readme/assets/section-screenshots-ru.svg" width="100%" alt="Скриншоты">
+</p>
 
-## Запуск
+<p align="center">
+  <img src="getting-started/images/runner.png" width="100%" alt="Раннер коллекций">
+</p>
+<p align="center">
+  <img src="getting-started/images/oauth.png" width="49%" alt="Авторизация OAuth 2.0">
+  <img src="getting-started/images/login-tests.png" width="49%" alt="Pre-request и тестовые скрипты">
+</p>
+
+<p align="center">
+  <img src="docs/readme/assets/section-quickstart-ru.svg" width="100%" alt="Быстрый старт">
+</p>
+
+### Запуск
 
 ```bash
 npm install          # install dependencies
@@ -128,7 +150,7 @@ RELAY_NET_TESTS=1 npm test     # also run live httpbin.org network tests
 npm run lint                   # eslint + tsc --noEmit
 ```
 
-## Подключение AI-провайдера
+### Подключение AI-провайдера
 
 1. Откройте **Настройки → AI-провайдеры** (внизу боковой панели или `⌘/Ctrl+,`).
 2. Выберите провайдера (Anthropic, OpenAI, OpenRouter или собственный OpenAI-совместимый базовый URL для
@@ -139,7 +161,25 @@ npm run lint                   # eslint + tsc --noEmit
 Для локальных моделей (Ollama/LM Studio) добавьте собственного провайдера с базовым URL, например
 `http://localhost:11434/v1`, и оставьте ключ пустым.
 
-## Где что находится
+<p align="center">
+  <img src="docs/readme/assets/section-docs-ru.svg" width="100%" alt="Документация">
+</p>
+
+| | English | Русский |
+|---|---|---|
+| С чего начать: скачать, собрать, проверить | [getting-started/README.md](getting-started/README.md) | [getting-started/README.ru.md](getting-started/README.ru.md) |
+| Возможности и их статус | [docs/FEATURES.md](docs/FEATURES.md) | [docs/FEATURES.ru.md](docs/FEATURES.ru.md) |
+| Архитектура | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | [docs/ARCHITECTURE.ru.md](docs/ARCHITECTURE.ru.md) |
+| Система плагинов | [docs/PLUGINS.md](docs/PLUGINS.md) | [docs/PLUGINS.ru.md](docs/PLUGINS.ru.md) |
+| Как написать плагин | [docs/plugin-guide/README.md](docs/plugin-guide/README.md) | [docs/plugin-guide/README.ru.md](docs/plugin-guide/README.ru.md) |
+| Как сделать тему | [docs/THEMES.md](docs/THEMES.md) | [docs/THEMES.ru.md](docs/THEMES.ru.md) |
+| Иконки приложения | [docs/ICONS.md](docs/ICONS.md) | [docs/ICONS.ru.md](docs/ICONS.ru.md) |
+| AI-ассистент | [docs/AI_ASSISTANT.md](docs/AI_ASSISTANT.md) | [docs/AI_ASSISTANT.ru.md](docs/AI_ASSISTANT.ru.md) |
+| Встроенные комплекты возможностей | [plugins/README.md](plugins/README.md) | [plugins/README.ru.md](plugins/README.ru.md) |
+
+<p align="center">
+  <img src="docs/readme/assets/section-more-ru.svg" width="100%" alt="Под капотом">
+</p>
 
 - HTTP-движок: [`src/main/http`](src/main/http) · AI-клиент: [`src/main/ai`](src/main/ai)
 - Хранилище и зашифрованные секреты: [`src/main/storage`](src/main/storage)
@@ -147,10 +187,8 @@ npm run lint                   # eslint + tsc --noEmit
 - UI рендерера: [`src/renderer`](src/renderer) (фичи, компоненты, Zustand-сторы)
 - Эталон дизайна: [`design/`](design)
 
-Все руководства на английском и русском — в таблице раздела «Документация» выше.
-
-## Лицензия
-
 Relay распространяется по [лицензии MIT](LICENSE).
 
-[gdrive]: https://drive.google.com/drive/folders/1p9DhgqohWKuRfj-_BfzINBKZbihDD0Zu?usp=sharing
+<p align="center">
+  <img src="docs/readme/assets/footer-ru.svg" width="100%" alt="Сделали с любовью CHUKEPC и Laki-man3">
+</p>

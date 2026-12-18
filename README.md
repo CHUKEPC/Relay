@@ -1,20 +1,38 @@
-# Relay — desktop client for API testing
+<p align="center">
+  <img src="docs/readme/assets/hero.svg" width="100%" alt="Relay — desktop API client for Windows, macOS and Linux">
+</p>
 
-*[Русская версия](README.ru.md)*
+<p align="center">
+  <a href="README.ru.md"><img src="docs/readme/assets/btn-ru.svg" alt="Русская версия"></a>
+</p>
 
-A cross-platform desktop client for API testing on **Windows, macOS, and Linux**, built with
-**Electron + React + TypeScript**. Data is stored locally as JSON in the user directory; secrets
-are encrypted with the OS keychain.
+<p align="center">
+  <a href="https://github.com/CHUKEPC"><img src="docs/readme/assets/player-chukepc.svg" width="49%" alt="Player 1: CHUKEPC (Artyom), Python backend developer"></a>
+  <a href="https://github.com/Laki-man3"><img src="docs/readme/assets/player-lakiman3.svg" width="49%" alt="Player 2: Laki-man3 (Semyon), QA engineer, backend and APIs"></a>
+</p>
 
-## Download
+<p align="center">
+  <img src="docs/readme/assets/download.svg" width="100%" alt="Download. Ready-made installers for Windows, macOS and Linux. No need to build anything.">
+</p>
 
-- **Ready-made installers** of the latest version are on [Google Drive][gdrive] and in
-  [GitHub Releases](https://github.com/CHUKEPC/Relay/releases) — no need to build anything.
-- **Build it yourself, step by step**, even if you have never built a program: the
-  [getting-started guide](getting-started/README.md) ([по-русски](getting-started/README.ru.md)) with
-  ready scripts for Windows, macOS and Linux and a demo service to try the app on.
+<p align="center">
+  <a href="https://github.com/CHUKEPC/Relay/releases"><img src="docs/readme/assets/btn-releases.svg" alt="GitHub Releases"></a>
+  &nbsp;
+  <a href="https://drive.google.com/drive/folders/1p9DhgqohWKuRfj-_BfzINBKZbihDD0Zu?usp=sharing"><img src="docs/readme/assets/btn-drive.svg" alt="Google Drive"></a>
+  &nbsp;
+  <a href="getting-started/README.md"><img src="docs/readme/assets/btn-guide.svg" alt="Step-by-step build guide"></a>
+</p>
 
-## Highlights
+<p align="center">
+  <img src="docs/readme/assets/features.svg" width="100%" alt="Features: CORS-free HTTP engine; WebSocket, SSE, Socket.IO, MQTT, gRPC and GraphQL; collections and variables; scripts and tests; collection runner; import, export and code generation; AI assistant; plugins and themes; flexible workspace; local and private storage.">
+</p>
+
+<p align="center">
+  <img src="docs/readme/assets/supports.svg" width="100%" alt="Supports. Protocols: HTTP, WebSocket, SSE, Socket.IO, MQTT, gRPC, GraphQL. Auth: Bearer, Basic, API key, OAuth 1.0, OAuth 2.0 with PKCE, Digest, AWS SigV4, Hawk, NTLM, JWT, ASAP, EdgeGrid. Import: Postman v2.1, OpenAPI 3, HAR, cURL, .env, CSV. Built with Electron, React, TypeScript, Monaco, Zustand, Tailwind, Vitest.">
+</p>
+
+<details>
+<summary><b>Full feature list</b></summary>
 
 - **CORS-free HTTP engine** in the Electron main process: all methods, every body type
   (raw/urlencoded/form-data/binary/GraphQL), auth (Bearer/Basic/API-key/OAuth 1.0/OAuth 2.0 with
@@ -62,21 +80,25 @@ are encrypted with the OS keychain.
 - **Local storage**: everything persists as JSON in `userData`; API keys are encrypted via Electron
   `safeStorage`.
 
-## Documentation
+</details>
 
-| | English | Русский |
-|---|---|---|
-| Getting started: download, build, try | [getting-started/README.md](getting-started/README.md) | [getting-started/README.ru.md](getting-started/README.ru.md) |
-| Features and status | [docs/FEATURES.md](docs/FEATURES.md) | [docs/FEATURES.ru.md](docs/FEATURES.ru.md) |
-| Architecture | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | [docs/ARCHITECTURE.ru.md](docs/ARCHITECTURE.ru.md) |
-| Plugin system | [docs/PLUGINS.md](docs/PLUGINS.md) | [docs/PLUGINS.ru.md](docs/PLUGINS.ru.md) |
-| Writing plugins | [docs/plugin-guide/README.md](docs/plugin-guide/README.md) | [docs/plugin-guide/README.ru.md](docs/plugin-guide/README.ru.md) |
-| Writing themes | [docs/THEMES.md](docs/THEMES.md) | [docs/THEMES.ru.md](docs/THEMES.ru.md) |
-| App icons | [docs/ICONS.md](docs/ICONS.md) | [docs/ICONS.ru.md](docs/ICONS.ru.md) |
-| AI assistant | [docs/AI_ASSISTANT.md](docs/AI_ASSISTANT.md) | [docs/AI_ASSISTANT.ru.md](docs/AI_ASSISTANT.ru.md) |
-| Bundled feature packs | [plugins/README.md](plugins/README.md) | [plugins/README.ru.md](plugins/README.ru.md) |
+<p align="center">
+  <img src="docs/readme/assets/section-screenshots.svg" width="100%" alt="Screenshots">
+</p>
 
-## Run it
+<p align="center">
+  <img src="getting-started/images/runner.png" width="100%" alt="Collection runner">
+</p>
+<p align="center">
+  <img src="getting-started/images/oauth.png" width="49%" alt="OAuth 2.0 authorization">
+  <img src="getting-started/images/login-tests.png" width="49%" alt="Pre-request and test scripts">
+</p>
+
+<p align="center">
+  <img src="docs/readme/assets/section-quickstart.svg" width="100%" alt="Quick start">
+</p>
+
+### Run it
 
 ```bash
 npm install          # install dependencies
@@ -127,7 +149,7 @@ RELAY_NET_TESTS=1 npm test     # also run live httpbin.org network tests
 npm run lint                   # eslint + tsc --noEmit
 ```
 
-## Connect an AI provider
+### Connect an AI provider
 
 1. Open **Settings → AI provider** (sidebar bottom, or `⌘/Ctrl+,`).
 2. Pick a provider (Anthropic, OpenAI, OpenRouter, or a custom OpenAI-compatible base URL for
@@ -138,7 +160,25 @@ npm run lint                   # eslint + tsc --noEmit
 For local models (Ollama/LM Studio), add a custom provider with base URL e.g.
 `http://localhost:11434/v1` and leave the key blank.
 
-## Where things live
+<p align="center">
+  <img src="docs/readme/assets/section-docs.svg" width="100%" alt="Documentation">
+</p>
+
+| | English | Русский |
+|---|---|---|
+| Getting started: download, build, try | [getting-started/README.md](getting-started/README.md) | [getting-started/README.ru.md](getting-started/README.ru.md) |
+| Features and status | [docs/FEATURES.md](docs/FEATURES.md) | [docs/FEATURES.ru.md](docs/FEATURES.ru.md) |
+| Architecture | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | [docs/ARCHITECTURE.ru.md](docs/ARCHITECTURE.ru.md) |
+| Plugin system | [docs/PLUGINS.md](docs/PLUGINS.md) | [docs/PLUGINS.ru.md](docs/PLUGINS.ru.md) |
+| Writing plugins | [docs/plugin-guide/README.md](docs/plugin-guide/README.md) | [docs/plugin-guide/README.ru.md](docs/plugin-guide/README.ru.md) |
+| Writing themes | [docs/THEMES.md](docs/THEMES.md) | [docs/THEMES.ru.md](docs/THEMES.ru.md) |
+| App icons | [docs/ICONS.md](docs/ICONS.md) | [docs/ICONS.ru.md](docs/ICONS.ru.md) |
+| AI assistant | [docs/AI_ASSISTANT.md](docs/AI_ASSISTANT.md) | [docs/AI_ASSISTANT.ru.md](docs/AI_ASSISTANT.ru.md) |
+| Bundled feature packs | [plugins/README.md](plugins/README.md) | [plugins/README.ru.md](plugins/README.ru.md) |
+
+<p align="center">
+  <img src="docs/readme/assets/section-more.svg" width="100%" alt="Under the hood">
+</p>
 
 - HTTP engine: [`src/main/http`](src/main/http) · AI client: [`src/main/ai`](src/main/ai)
 - Storage + encrypted secrets: [`src/main/storage`](src/main/storage)
@@ -146,10 +186,8 @@ For local models (Ollama/LM Studio), add a custom provider with base URL e.g.
 - Renderer UI: [`src/renderer`](src/renderer) (features, components, Zustand stores)
 - Design source of truth: [`design/`](design)
 
-See the [Documentation](#documentation) table above for every guide in English and Russian.
-
-## License
-
 Relay is released under the [MIT License](LICENSE).
 
-[gdrive]: https://drive.google.com/drive/folders/1p9DhgqohWKuRfj-_BfzINBKZbihDD0Zu?usp=sharing
+<p align="center">
+  <img src="docs/readme/assets/footer.svg" width="100%" alt="Made with love by CHUKEPC and Laki-man3">
+</p>
